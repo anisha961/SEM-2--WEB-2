@@ -1,0 +1,191 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Async Weather Tracker</title>
+    <style>
+body{
+font-family:Arial, Helvetica, sans-serif;
+background:#eef2f7;
+text-align:center;
+padding:40px;
+}
+.container{
+background:white;
+padding:20px;
+border-radius:10px;
+max-width:500px;
+margin:auto;
+box-shadow:0 0 10px rgba(0,0,0,0.1);
+}
+input{
+padding:10px;
+width:65%;
+margin-right:10px;
+}
+button{
+padding:10px 15px;
+cursor:pointer;
+}
+#weather{
+margin-top:20px;
+font-size:18px;
+}
+#error{
+color:red;
+margin-top:10px;
+}
+.history{
+margin-top:20px;
+}
+.history span{
+display:inline-block;
+background:#ddd;
+padding:6px 10px;
+margin:4px;
+border-radius:5px;
+cursor:pointer;
+}
+</style>
+</head>
+<body>
+
+<div class="container">
+<h2>Async Weather Tracker</h2>
+
+<input type="text" id="cityInput" placeholder="Enter city name">
+<button id="searchBtn">Search</button>
+
+<div id="weather"></div>
+<div id="error"></div>
+
+<div class="history">
+<h4>Recent Searches</h4>
+<div id="historyList"></div>
+</div>
+
+</div>
+
+<script>
+
+const apiKey = "fab4ebb954596261e26891d5d3382bdd"; 
+const searchBtn = document.getElementById("searchBtn");
+const cityInput = document.getElementById("cityInput");
+const weatherDiv = document.getElementById("weather");
+const errorDiv = document.getElementById("error");
+const historyList = document.getElementById("historyList");
+
+console.log("Script loaded");
+
+searchBtn.addEventListener("click", () => {
+    const city = cityInput.value.trim();
+
+    console.log("Search button clicked");
+
+    if(city === ""){
+        showError("Please enter a city name");
+        return;
+    }
+
+    getWeather(city);
+});
+
+async function getWeather(city){
+
+    console.log("Function getWeather started");
+
+    const url = `https://api.openweathermap.org/data/2.5/weather?q=${city}&units=metric&appid=${apiKey}`;
+
+    try{
+
+        console.log("Before fetch() call");
+
+        const response = await fetch(url)
+        .then(res => {
+            console.log("Inside .then() - response received");
+            if(!res.ok){
+                throw new Error("City not found");
+            }
+            return res.json();
+        })
+        .catch(err => {
+            console.log("Inside .catch() for fetch");
+            throw err;
+        });
+
+        console.log("After fetch() resolved");
+
+        displayWeather(response);
+        saveCity(city);
+
+    }
+    catch(error){
+        console.log("Error caught in try...catch");
+        showError(error.message);
+    }
+}
+
+function displayWeather(data){
+
+    errorDiv.textContent = "";
+
+    const cityName = data.name;
+    const temp = data.main.temp;
+    const condition = data.weather[0].main;
+
+    weatherDiv.innerHTML = `
+        <p><strong>City:</strong> ${cityName}</p>
+        <p><strong>Temperature:</strong> ${temp} °C</p>
+        <p><strong>Condition:</strong> ${condition}</p>
+    `;
+}
+
+function showError(message){
+    weatherDiv.innerHTML = "";
+    errorDiv.textContent = message;
+}
+
+function saveCity(city){
+
+    let history = JSON.parse(localStorage.getItem("weatherHistory")) || [];
+
+    if(!history.includes(city)){
+        history.unshift(city);
+    }
+
+    history = history.slice(0,5);
+
+    localStorage.setItem("weatherHistory", JSON.stringify(history));
+
+    loadHistory();
+}
+
+function loadHistory(){
+
+    historyList.innerHTML = "";
+
+    const history = JSON.parse(localStorage.getItem("weatherHistory")) || [];
+
+    history.forEach(city => {
+        const span = document.createElement("span");
+        span.textContent = city;
+
+        span.addEventListener("click", () => {
+            cityInput.value = city;
+            getWeather(city);
+        });
+
+        historyList.appendChild(span);
+    });
+}
+
+console.log("Loading search history");
+loadHistory();
+
+</script>
+
+
+
+</body>
+</html>
